@@ -16,6 +16,12 @@ services:
       # no real JWT, so every request there gets 401 rather than the app.
       CF_ACCESS_TEAM: ${CF_ACCESS_TEAM:-unconfigured}
       CF_ACCESS_AUD: ${CF_ACCESS_AUD:-unconfigured}
+      # Cloudflare API token, Zone:DNS:Edit on marinesensitivity.org ONLY: the
+      # preview vhost's certificate is renewed by DNS-01 (caddy/Caddyfile `tls`),
+      # since Access answers HTTP-01 with its login page. No default: empty, the
+      # Caddyfile fails `caddy validate` (DEPLOY_CADDY stops before restarting)
+      # and a bare restart would fail to start Caddy at all.
+      CF_DNS_API_TOKEN: ${CF_DNS_API_TOKEN:-}
       # the restricted releases, as a regex alternation ("v8|v9"): the PUBLIC app
       # vhost 302s /{ver}/scores|species|atlas (and the retired aliases / ?ver=
       # spellings) for these straight to the review host's Atlas, ONE hop (Atlas
