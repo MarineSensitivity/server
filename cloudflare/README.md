@@ -96,6 +96,19 @@ Dashboard → **My Profile → API Tokens → Create Token → Create Custom Tok
 
 Account resources: your account. Zone resources: `marinesensitivity.org`. Copy the token once.
 
+### 5b. A second token, for the preview certificate (DNS-01)
+
+Caddy renews `preview`'s origin certificate by **DNS-01** (see the renewal gotcha below), and needs a
+token that can write DNS records. Keep it separate from `CF_API_TOKEN`: it lives inside the Caddy
+container, so it should be able to do nothing else.
+
+Dashboard → **My Profile → API Tokens → Create Token → "Edit zone DNS"** template →
+Permissions **Zone · DNS · Edit** (the template also adds **Zone · Zone · Read**; keep it) →
+Zone resources **Include · Specific zone · `marinesensitivity.org`** → Create → copy it once into
+`.env` as `CF_DNS_API_TOKEN` (step 6). Then, on the server, prove it before anything uses it:
+`caddy/test/dns01_probe.sh` (gets a Let's Encrypt **staging** cert for
+`dns01-probe.marinesensitivity.org`; prints `DNS01_PROBE_OK`).
+
 ## 6. Fill in the server `.env`
 
 On the server, `/share/github/MarineSensitivity/server/.env` (untracked; never commit these):
@@ -104,6 +117,10 @@ On the server, `/share/github/MarineSensitivity/server/.env` (untracked; never c
 CF_API_TOKEN=<the token from step 5>
 CF_ACCOUNT_ID=<account id>
 CF_ZONE_ID=<zone id: dashboard -> marinesensitivity.org -> right sidebar>
+# step 5b: Zone:DNS:Edit on marinesensitivity.org only -- Caddy's DNS-01 for the
+# preview cert. Must be here BEFORE a Caddyfile with the preview `tls` block is
+# pulled: empty, Caddy refuses to start (every vhost, not just preview).
+CF_DNS_API_TOKEN=<the token from step 5b>
 
 # who may sign in. PREVIEW_ADMINS is the catch-all (landing page + anything not
 # separately gated); PREVIEW_REVIEWERS_<VER> is that release's reviewer list.
@@ -251,10 +268,18 @@ v8 reviewer cannot reach v9 (proven by `CHECK_PREVIEW`'s per-version probe token
 
 - **Only `preview` is proxied.** An accidentally-orange `app`/`file`/`storage` record puts
   Cloudflare in front of tile and Parquet traffic — caching and egress you did not plan.
-- **Certificate renewal through the proxy.** Caddy renews via HTTP-01, which Cloudflare proxies, so
-  it keeps working; if it ever fails, the symptom is a Cloudflare **526** and the fix is a
-  Cloudflare Origin Certificate (or DNS-01). The origin cert must stay valid — that is what
-  Full (strict) checks.
+- **Certificate renewal: DNS-01, never HTTP-01.** This note used to say HTTP-01 "keeps working"
+  through the proxy. It does not: Access answers `/.well-known/acme-challenge/` with its login page
+  (Caddy logs `reader size limit exceeded`), and Cloudflare 301s HTTP to HTTPS, so an Access bypass
+  rule would not help either. The first renewal after Access went in failed 40 times, the origin
+  cert expired 2026-11-13, and every reviewer got a Cloudflare **526** (Full (strict) checks the
+  origin cert) until the record was flipped to DNS-only by hand, renewed, and flipped back
+  (2026-11-17 → 2026-11-30, during which the host 401'd everyone: DNS-only means no Access).
+  Since then the preview vhost's `tls { dns cloudflare {env.CF_DNS_API_TOKEN} }` (caddy-dns/cloudflare,
+  built into `caddy/Dockerfile`) renews it by a TXT record and tries no other challenge.
+  `DEPLOY_CADDY` runs `caddy/test/dns01_probe.sh` before restarting, and `CHECK_PREVIEW` fails when
+  the origin cert has < 14 days left (Caddy renews at ~30). **Never flip `preview` to DNS-only to
+  "fix" a 526** without flipping it back: CHECK_PREVIEW's `cf-ray` check is what catches that.
 - **Cloudflare Free times out at 100 s (error 524).** Measured on this server: a *cold* preview
   Shiny worker answers its first page in **14–19 s**, warm in **~1.4 s**. Comfortable, but a much
   heavier release could approach it.

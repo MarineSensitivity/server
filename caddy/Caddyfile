@@ -400,6 +400,26 @@ app.marinesensitivity.org {
 preview.marinesensitivity.org {
 	import access_log preview
 
+	# The certificate comes by DNS-01, NOT the HTTP-01 every other vhost uses:
+	# Cloudflare Access fronts this hostname and answers the ACME challenge path
+	# with its login page, so HTTP-01 can never succeed while the record is
+	# Proxied (the cert expired 2026-11-13, a 526 for every reviewer, renewed only
+	# by flipping the record to DNS-only by hand). With `dns` set Caddy writes the
+	# _acme-challenge TXT through the Cloudflare API and tries no other
+	# challenge. CF_DNS_API_TOKEN (server .env; Zone:DNS:Edit on
+	# marinesensitivity.org only -- cloudflare/README.md) is read at run time
+	# ({env.}, so the secret never lands in Caddy's autosaved JSON). An empty or
+	# malformed token fails PROVISIONING, i.e. `caddy validate` in DEPLOY_CADDY
+	# refuses the deploy before anything restarts -- and Caddy would refuse to
+	# start at all, every vhost with it, so the token must be in .env BEFORE this
+	# file is pulled. caddy/test/dns01_probe.sh proves the token end to end
+	# against Let's Encrypt staging. resolvers: check propagation against
+	# Cloudflare's resolvers, not the container's caching stub.
+	tls {
+		dns cloudflare {env.CF_DNS_API_TOKEN}
+		resolvers 1.1.1.1 1.0.0.1
+	}
+
 	jwtauth {
 		jwk_url https://{$CF_ACCESS_TEAM:unconfigured}.cloudflareaccess.com/cdn-cgi/access/certs
 		from_header Cf-Access-Jwt-Assertion
