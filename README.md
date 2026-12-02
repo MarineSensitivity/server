@@ -71,19 +71,18 @@ docker compose up -d --build
 
 ## Keeping apps warm, and the resource budget
 
-`warm` (a tiny sidecar, `warm/warm.sh`) re-requests the pages people actually open — the promoted
-release and every `restricted` one, from the registry, not a hardcoded list — every 20 minutes and
-immediately after `DEPLOY_APPS`. It hits `rstudio:3838` / `:3839` directly, so no Cloudflare round
-trip, no Access token, no egress. Paired with `app_idle_timeout 3600`
-(`rstudio/shiny-server.conf`), that turns a visitor's first page from ~13–17 s into ~1 s.
+`warm` was a sidecar (`warm/warm.sh`, retired 2026-12-02; see git history) that re-requested the
+promoted and `restricted` versions of `/scores` and `/species` every 20 minutes to spare visitors
+the ~13-17 s cold start. Since the Atlas cutover (B2, 2026-10-16) Caddy redirects all of those URLs
+to the Atlas, so it warmed workers nobody can reach, and by keeping them alive past
+`app_idle_timeout` it let each worker's tempdir collect a compiled sass/bslib CSS cache per page
+request: 35 GB in the `rstudio` container's writable layer (not on a volume) by 2026-12-02.
 
-**Budget (measured 2026-08-27, 4 cores / 16 GB):** load ~0.4, ~7.6 GB available. `rstudio` 3.8 GB
-(4 warm R workers at ~550 MB each, plus RStudio Server), `titiler` 1.2 GB, `titiler-v8` 0.9 GB,
-`h3t` 0.7 GB, everything else < 250 MB. Warming costs ~4 page renders per 20 min — under 1 % of one
-core — and its memory is the four pinned workers, not the sidecar (~5 MB).
+**Budget (measured 2026-08-27, 4 cores / 16 GB, while `warm` still ran):** load ~0.4, ~7.6 GB
+available. `rstudio` 3.8 GB (4 warm R workers at ~550 MB each, plus RStudio Server), `titiler`
+1.2 GB, `titiler-v8` 0.9 GB, `h3t` 0.7 GB, everything else < 250 MB.
 
-**If it ever gets tight**, in order: warm fewer versions (drop the restricted ones, or set
-`WARM_INTERVAL` higher and let `app_idle_timeout` expire them), lower `app_idle_timeout`, then look
+**If it ever gets tight**, in order: lower `app_idle_timeout`, then look
 at the species bundle — 222 MB per worker versus scores' 9.6 MB, the one outlier worth fixing at
 source. A pipeline render inside `rstudio` is the other big transient consumer; it is what the
 headroom is for.
