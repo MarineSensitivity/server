@@ -40,11 +40,12 @@ DUCKDB_PATH = os.environ.get("MSENS_DUCKDB",    "/share/data/big/latest/sdm.duck
 MAX_ROWS    = int(os.environ.get("MSENS_MAX_ROWS", "1000000"))
 LRU_SIZE    = int(os.environ.get("MSENS_LRU_SIZE", "128"))
 # base URL of the Hive-partitioned serving surface (serve/model_cell/mdl_id=*/data_0.parquet).
-# the `mdl_id` fast-path reads ONE partition by its exact path (anonymous GET, no S3 LIST) — the
-# merged-model equivalent of the old sorted-single-file row-group prune.
+# the `mdl_id` fast-path reads ONE partition by its exact path (anonymous GET, no listing) — the
+# merged-model equivalent of the old sorted-single-file row-group prune. the default is the storage
+# host (a Cloudflare Worker over R2); the AWS bucket this pointed at is retired (2026-12).
 SERVE_MODEL_CELL = os.environ.get(
   "MSENS_SERVE_MODEL_CELL",
-  "https://s3.us-east-1.amazonaws.com/oceanmetrics.io-public/marine-atlas/v8/serve/model_cell")
+  "https://storage.oceanmetrics.io/marine-atlas/v8/serve/model_cell")
 
 # disallowed statement / expression types
 _FORBIDDEN_STATEMENTS = (

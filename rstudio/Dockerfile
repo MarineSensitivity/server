@@ -31,6 +31,10 @@ RUN apt-get update -qq && apt-get install -y --no-install-recommends \
 # `awscli` candidate (`E: Package 'awscli' has no installation candidate`), and
 # enabling universe to get a v1 package is more moving parts than a pinned,
 # self-contained v2 that Amazon supports.
+# NOTE (2026-12, R2 is the only store): the MST pipeline no longer calls `aws` in this container: a release's
+# tables are mirrored with curl from https://storage.oceanmetrics.io (workflows libs/server_pull.R) and msens >= 0.73.0
+# lists and reads through that host. The CLI stays installed until the AWS bucket is deleted; remove this RUN and the
+# ~/.aws mount of the rstudio service in docker-compose.yml together then.
 RUN curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m).zip" -o /tmp/awscliv2.zip \
   && unzip -q /tmp/awscliv2.zip -d /tmp \
   && /tmp/aws/install \

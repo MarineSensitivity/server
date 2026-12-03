@@ -42,7 +42,7 @@ Everything else about the toolkit is public at
   // Access-Control-Allow-Origin: *), so this page cannot disagree with them
   // about which releases exist or which are restricted. `access` may be absent
   // in an older registry: derive it the way msens::atlas_versions() does.
-  var REGISTRY = "https://s3.us-east-1.amazonaws.com/oceanmetrics.io-public/marine-atlas/versions.json";
+  var REGISTRY = "https://storage.oceanmetrics.io/marine-atlas/versions.json";
   var out = document.getElementById("out");
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) {
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
