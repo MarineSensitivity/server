@@ -506,3 +506,8 @@ ecotaxa.oceanmetrics.io {
 # checked out under /share/github, which this container mounts); the erddap
 # compose joins this stack's `server_default` network so `erddap:8080` resolves.
 import /share/github/oceanmetrics/erddap/caddy/Caddyfile.erddap
+
+# planktolens.oceanmetrics.io (2026-12-06): a static site under /share/planktolens whose vhost file
+# is kept outside this repo. A glob import on purpose: a missing folder removes that site and
+# nothing else, and caddy/test needs no stub for it.
+import /share/planktolens/caddy/*.caddy
