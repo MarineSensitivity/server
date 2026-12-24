@@ -2,6 +2,14 @@
 # guardrails.sh — converge the cost / egress guardrails on the MarineSensitivity AWS account
 # so that a runaway data-transfer bill is caught within a day, not at the end of the month.
 #
+# NOTE (2026-12, R2 is the only store): the public bucket SRC_BUCKET (oceanmetrics.io-public) is RETIRED. The
+# published atlas is read at https://storage.oceanmetrics.io (Cloudflare R2) and nothing writes the AWS bucket any
+# more; it goes read-only and is then deleted. Guardrails 5 (S3 request metrics) and 6 (S3 access logging) watch
+# that bucket only: once it is deleted `--check` reports them MISSING or ERROR, and that is the moment to remove
+# sections 5 and 6 from this script (and LOG_BUCKET, after its 90-day logs have been read for the last egress
+# report). Guardrails 1 to 4 (SNS, msens1 network alarms, cost anomalies, budgets) are about the EC2 instance and
+# the account, not the bucket: they stay. This script is kept, not deleted, for that reason.
+#
 # WHY: the BOEM internal mirror (prod/sync-pull.sh) looped hourly for five weeks and moved
 # ~150 GB/day out of msens1 (EC2 `DataTransfer-Out-Bytes`: $55.60 in August, $397.70 in
 # September, ~$450 all told). Nobody was told: the only budget was "AWS Monthly Cost Budget" at

@@ -59,7 +59,7 @@ set -euo pipefail
 
 API=https://api.cloudflare.com/client/v4
 host=${PREVIEW_HOST:-preview.marinesensitivity.org}
-versions_url=${VERSIONS_URL:-https://s3.us-east-1.amazonaws.com/oceanmetrics.io-public/marine-atlas/versions.json}
+versions_url=${VERSIONS_URL:-https://storage.oceanmetrics.io/marine-atlas/versions.json}
 dry=0; rotate=""
 case "${1:-}" in
   --dry-run) dry=1 ;;
